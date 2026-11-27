@@ -10,7 +10,13 @@ Download the Android APKs from [Releases](https://github.com/bringbacktomotoru/b
 
 For a self-hosted [Tomoserver](https://github.com/bringbacktomotoru/server), use the [build tools](https://github.com/bringbacktomotoru/tools#build-apks) to make a custom APK. The `online-test` build is for testing with a local server.
 
-See [Installing APKs](https://github.com/bringbacktomotoru/game/wiki/Installing-APKs) for installation and signing details. To verify an entire release, put all its assets in one directory and run `sha256sum --check SHA256SUMS.txt` there.
+## Android installation warnings
+
+Android may show a notice when you install an APK from outside Google Play or when an app was made for an older version of Android. That notice alone doesn't mean the app contains malware. If Google Play Protect explicitly says the app is harmful, don't install it.
+
+Use the project's official release downloads and compare your APK's SHA-256 with `SHA256SUMS.txt` from the same release. To verify an entire release, put all its assets in one directory and run `sha256sum --check SHA256SUMS.txt` there. See [Installing APKs](https://github.com/bringbacktomotoru/game/wiki/Installing-APKs) for verification steps and signing details.
+
+The project is setting up a consistent signing key for future revival releases. Older APKs may have a different signing certificate, which can prevent an in-place update. Uninstalling removes local data, including offline saves.
 
 ## Release archive
 
