@@ -81,11 +81,17 @@ jobs:
           if [[ "$GITHUB_REF_TYPE" != tag && "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
             export ONLINE_SERVER_URL=https://example.com
           fi
+          if [[ "$GITHUB_REF_TYPE" == tag && -z "$ONLINE_SERVER_URL" ]]; then
+            echo "::error::Configure ONLINE_SERVER_URL before publishing an official release."
+            exit 1
+          fi
 
           mkdir -p dist/release dist/test
           tomotoru-build --mode original -o dist/release/tomotoru-v1.0.4-original.apk
           tomotoru-build --mode offline "${signing_args[@]}" -o dist/release/tomotoru-offline.apk
           if [[ -n "$ONLINE_SERVER_URL" ]]; then
+            # The builder strips trailing slashes when displaying the URL.
+            echo "::add-mask::${ONLINE_SERVER_URL%/}"
             tomotoru-build --mode online "${signing_args[@]}" -o dist/release/tomotoru-online.apk
           else
             echo "::warning::ONLINE_SERVER_URL is not configured; skipping tomotoru-online.apk"
@@ -145,7 +151,17 @@ jobs:
         run: |
           (cd dist/release && sha256sum --check SHA256SUMS.txt)
           notes="$RUNNER_TEMP/release-notes.md"
-          git for-each-ref --format='%(contents)' "$GITHUB_REF" > "$notes"
+          cat > "$notes" <<'RELEASE_NOTES'
+          ## Which APK should I download?
+
+          - **Offline (`tomotoru-offline.apk`):** The game server is built into the app. You can play without an internet connection or a separate server. Your progress stays on your device.
+          - **Online (`tomotoru-online.apk`):** The app connects over the internet to a server maintained by the project's maintainer. The server must be reachable to play, and your online progress is saved there.
+          - **Original (`tomotoru-v1.0.4-original.apk`):** The unchanged CyberStep APK, kept for preservation. It is not one of the playable revival editions.
+
+          Check the downloaded file against `SHA256SUMS.txt`.
+          RELEASE_NOTES
+          printf '\n' >> "$notes"
+          git for-each-ref --format='%(contents)' "$GITHUB_REF" >> "$notes"
           printf '\nBuild tools: [`%s`](https://github.com/bringbacktomotoru/tools/commit/%s).\n' \
             "$TOOLS_REVISION" "$TOOLS_REVISION" >> "$notes"
           gh release create "$GITHUB_REF_NAME" \
