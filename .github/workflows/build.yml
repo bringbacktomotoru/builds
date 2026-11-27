@@ -1,0 +1,154 @@
+name: Build Android APKs
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - "v*"
+      - "!v0.0.1"
+      - "!v0.3.0"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      online_url:
+        description: "Override ONLINE_SERVER_URL for this run (optional)"
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  build:
+    name: Build and verify APK variants
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      tools_revision: ${{ steps.tools.outputs.revision }}
+
+    steps:
+      - name: Check out the pinned tools and offline server
+        uses: actions/checkout@v4
+        with:
+          repository: bringbacktomotoru/tools
+          ref: 524cf5bc07083e9530c709e0f95325fc3fc09eb8
+          submodules: true
+          persist-credentials: false
+
+      - name: Record tools revision
+        id: tools
+        run: |
+          revision=$(git rev-parse HEAD)
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          echo "Build tools: [\`$revision\`](https://github.com/bringbacktomotoru/tools/commit/$revision)" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Android and Java build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq openjdk-17-jdk-headless zipalign apksigner smali dalvik-exchange libandroid-23-java
+
+      - name: Install Python dependencies
+        run: python -m pip install -e ".[sxr]"
+
+      - name: Fetch verified base APK
+        run: tomotoru-fetch-base
+
+      - name: Build original, offline, online, and test APKs
+        env:
+          ONLINE_SERVER_URL: ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && (inputs.online_url || secrets.ONLINE_SERVER_URL) || '' }}
+          SIGNING_KEYSTORE_B64: ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && secrets.SIGNING_KEYSTORE_B64 || '' }}
+          SIGNING_KS_PASS: ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && secrets.SIGNING_KS_PASS || 'android' }}
+          SIGNING_KEY_PASS: ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && secrets.SIGNING_KEY_PASS || 'android' }}
+          SIGNING_KEY_ALIAS: ${{ (github.event_name == 'workflow_dispatch' || github.ref_type == 'tag') && secrets.SIGNING_KEY_ALIAS || 'tomotoru' }}
+        run: |
+          signing_args=()
+          if [[ -n "$SIGNING_KEYSTORE_B64" ]]; then
+            keystore=$(mktemp "$RUNNER_TEMP/tomotoru-release.XXXXXX")
+            trap 'rm -f -- "$keystore"' EXIT
+            printf '%s' "$SIGNING_KEYSTORE_B64" | base64 --decode > "$keystore"
+            signing_args=(--keystore "$keystore")
+          fi
+          unset SIGNING_KEYSTORE_B64
+
+          if [[ "$GITHUB_REF_TYPE" != tag && "$GITHUB_EVENT_NAME" != workflow_dispatch ]]; then
+            export ONLINE_SERVER_URL=https://example.com
+          fi
+
+          mkdir -p dist/release dist/test
+          tomotoru-build --mode original -o dist/release/tomotoru-v1.0.4-original.apk
+          tomotoru-build --mode offline "${signing_args[@]}" -o dist/release/tomotoru-offline.apk
+          if [[ -n "$ONLINE_SERVER_URL" ]]; then
+            tomotoru-build --mode online "${signing_args[@]}" -o dist/release/tomotoru-online.apk
+          else
+            echo "::warning::ONLINE_SERVER_URL is not configured; skipping tomotoru-online.apk"
+          fi
+          tomotoru-build --mode offline-test "${signing_args[@]}" -o dist/test/tomotoru-offline-test.apk
+          tomotoru-build --mode online-test "${signing_args[@]}" -o dist/test/tomotoru-online-test.apk
+          (cd dist/release && sha256sum *.apk > SHA256SUMS.txt)
+
+      - name: Upload release candidates
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-apks
+          path: dist/release/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload offline test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-test
+          path: dist/test/tomotoru-offline-test.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload online test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: online-test
+          path: dist/test/tomotoru-online-test.apk
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish the tagged GitHub release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.ref_name != 'v0.0.1' && github.ref_name != 'v0.3.0'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the release tag and its notes
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-apks
+          path: dist/release
+
+      - name: Publish the APKs and checksum manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOOLS_REVISION: ${{ needs.build.outputs.tools_revision }}
+        run: |
+          (cd dist/release && sha256sum --check SHA256SUMS.txt)
+          notes="$RUNNER_TEMP/release-notes.md"
+          git for-each-ref --format='%(contents)' "$GITHUB_REF" > "$notes"
+          printf '\nBuild tools: [`%s`](https://github.com/bringbacktomotoru/tools/commit/%s).\n' \
+            "$TOOLS_REVISION" "$TOOLS_REVISION" >> "$notes"
+          gh release create "$GITHUB_REF_NAME" \
+            dist/release/*.apk dist/release/SHA256SUMS.txt \
+            --title "Tomotoru Game Client $GITHUB_REF_NAME" \
+            --verify-tag --notes-file "$notes"
