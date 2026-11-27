@@ -1,12 +1,14 @@
 # Tomotoru Android Builds
 
-Download the Android APKs from [Releases](https://github.com/bringbacktomotoru/builds/releases). This repository hosts the build workflows and release archive for the [Tomotoru preservation project](https://github.com/bringbacktomotoru).
+Download the Android APKs from [Releases](https://github.com/bringbacktomotoru/builds/releases). The [v0.3.0 release](https://github.com/bringbacktomotoru/builds/releases/tag/v0.3.0) contains both revival editions. This repository hosts the build workflows and release archive for the [Tomotoru preservation project](https://github.com/bringbacktomotoru).
 
 | APK | Purpose |
 | --- | --- |
-| `tomotoru-offline.apk` | Standalone play with the embedded [offline server](https://github.com/bringbacktomotoru/offline). |
-| `tomotoru-online.apk` | Connects to the [server](https://github.com/bringbacktomotoru/server) configured when the APK was built. |
-| `tomotoru-v1.0.4-original.apk` | An unmodified archive of CyberStep’s original Android client, version 1.0.4. |
+| **Offline** (`tomotoru-offline.apk`) | The [server](https://github.com/bringbacktomotoru/offline) is built into the app. You can play without Internet or a separate server. Progress is saved on your device. |
+| **Official Online** (`tomotoru-online.apk`) | Connects over the Internet to the server run by this project's maintainer. The server must be available to play, and it stores your progress. |
+| **Original** (`tomotoru-v1.0.4-original.apk`) | The unmodified CyberStep Android client, version 1.0.4, kept for preservation and rebuilding. It is neither revival edition. |
+
+For a self-hosted [Tomoserver](https://github.com/bringbacktomotoru/server), use the [build tools](https://github.com/bringbacktomotoru/tools#build-apks) to make a custom APK. The `online-test` build is for testing with a local server.
 
 See [Installing APKs](https://github.com/bringbacktomotoru/game/wiki/Installing-APKs) for installation and signing details. To verify an entire release, put all its assets in one directory and run `sha256sum --check SHA256SUMS.txt` there.
 
@@ -23,7 +25,7 @@ The [Build Android APKs workflow](https://github.com/bringbacktomotoru/builds/ac
 
 - **Check a change:** Push to `main` or open a pull request to exercise all five build modes. These runs use a temporary signing key and `https://example.com` for the online release variant.
 - **Build without publishing:** Run the workflow from the **Actions** tab or use `gh workflow run build.yml --ref main`. The `release-apks` artifact contains the APKs and checksum manifest; the debug APKs are separately available as `offline-test` and `online-test`. An optional `online_url` dispatch input overrides the repository setting.
-- **Publish a release:** Push a new annotated `v*` tag from a tested build commit. Its annotation becomes the release notes, and the workflow appends the tools commit. The archived `v0.0.1` and `v0.3.0` tags are excluded from the release trigger.
+- **Publish a release:** Push a new annotated `v*` tag from a tested build commit. The workflow adds APK selection notes, includes the tag annotation, and records the tools commit. Tagged releases require the repository's `ONLINE_SERVER_URL` secret for the maintained service. The archived `v0.0.1` and `v0.3.0` tags are excluded from the release trigger.
 
 For example, to publish a new version from the current commit:
 
@@ -38,7 +40,7 @@ Configure these in **bringbacktomotoru/builds → Settings → Secrets and varia
 
 | Secret | Purpose |
 | --- | --- |
-| `ONLINE_SERVER_URL` | Server address embedded in `tomotoru-online.apk`. The online release variant is skipped when neither this secret nor a dispatch override is set. |
+| `ONLINE_SERVER_URL` | Address of the maintained service. A tagged release fails if this secret is missing. A manual build can use the `online_url` override for a custom server and skips the online APK if no address is set. |
 | `SIGNING_KEYSTORE_B64` | Base64-encoded signing keystore. Use the same key as the prior patched APKs to support in-place Android updates. Without it, each patched APK is signed with a temporary key. |
 | `SIGNING_KS_PASS` | Keystore password; defaults to `android` for the temporary key. |
 | `SIGNING_KEY_PASS` | Signing key password; defaults to `android` for the temporary key. |
