@@ -46,14 +46,16 @@ Configure these in **bringbacktomotoru/builds → Settings → Secrets and varia
 
 ### Rebuild a version locally
 
-Open `.github/workflows/build.yml` at the desired `builds` tag and use its `ref` to check out the same tools commit. Use Python 3.12, OpenJDK 17, and the Android packages listed in the workflow. The [tools README](https://github.com/bringbacktomotoru/tools#readme) explains the build commands, keystore options, and local requirements.
+Open `.github/workflows/build.yml` at the desired `builds` tag and set `TOOLS_REVISION` to the tools checkout's `ref`. Use Python 3.12, OpenJDK 17, and the Android packages listed in the workflow. The [tools README](https://github.com/bringbacktomotoru/tools#readme) explains the build commands, keystore options, and local requirements.
 
 ```sh
-git clone https://github.com/bringbacktomotoru/tools.git
+git clone --recurse-submodules https://github.com/bringbacktomotoru/tools.git
 cd tools
-git checkout <tools-commit-from-the-workflow>
-git submodule update --init
-python -m pip install -e ".[sxr]"
+git checkout --detach "$TOOLS_REVISION"
+git submodule update --init --recursive
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -e .
 tomotoru-fetch-base
 tomotoru-build --mode offline -o dist/tomotoru-offline.apk
 ```
