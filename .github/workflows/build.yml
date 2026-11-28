@@ -9,6 +9,8 @@ on:
       - "!v0.3.0"
   pull_request:
     branches: [main]
+  repository_dispatch:
+    types: [upstream-changed]
   workflow_dispatch:
     inputs:
       online_url:
@@ -29,22 +31,59 @@ jobs:
     timeout-minutes: 20
     outputs:
       tools_revision: ${{ steps.tools.outputs.revision }}
+      offline_revision: ${{ steps.tools.outputs.offline_revision }}
+      upstream_repository: ${{ steps.tools.outputs.upstream_repository }}
+      upstream_sha: ${{ steps.tools.outputs.upstream_sha }}
 
     steps:
-      - name: Check out the pinned tools and offline server
+      - name: Check out tools main
         uses: actions/checkout@v4
         with:
           repository: bringbacktomotoru/tools
-          ref: 524cf5bc07083e9530c709e0f95325fc3fc09eb8
-          submodules: recursive
+          ref: main
+          submodules: false
           persist-credentials: false
 
-      - name: Record tools revision
+      - name: Resolve offline main and record source revisions
         id: tools
+        env:
+          UPSTREAM_REPOSITORY: ${{ github.event.client_payload.repo }}
+          UPSTREAM_SHA: ${{ github.event.client_payload.sha }}
         run: |
           revision=$(git rev-parse HEAD)
           echo "revision=$revision" >> "$GITHUB_OUTPUT"
+          offline_key=$(git config -f .gitmodules --get-regexp 'submodule\..*\.url' | awk '$2 ~ /bringbacktomotoru\/offline(\.git)?$/ { key=$1; sub(/^submodule\./, "", key); sub(/\.url$/, "", key); print key }')
+          if [[ -z "$offline_key" ]]; then echo "::error::Offline submodule missing."; exit 1; fi
+          offline_path=$(git config -f .gitmodules --get "submodule.$offline_key.path")
+          offline_url=$(git config -f .gitmodules --get "submodule.$offline_key.url")
+          if [[ "$offline_url" != "https://github.com/bringbacktomotoru/offline" && "$offline_url" != "https://github.com/bringbacktomotoru/offline.git" ]]; then
+            echo "::error::Unexpected offline submodule URL."; exit 1
+          fi
+          if [[ -z "$offline_path" || "$offline_path" == /* || "$offline_path" == *..* ]]; then
+            echo "::error::Invalid offline submodule path."; exit 1
+          fi
+          mkdir -p "$(dirname "$offline_path")"
+          git clone --depth 1 --branch main https://github.com/bringbacktomotoru/offline.git "$offline_path"
+          offline_revision=$(git -C "$offline_path" rev-parse HEAD)
+          echo "offline_revision=$offline_revision" >> "$GITHUB_OUTPUT"
           echo "Build tools: [\`$revision\`](https://github.com/bringbacktomotoru/tools/commit/$revision)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Offline server: [\`$offline_revision\`](https://github.com/bringbacktomotoru/offline/commit/$offline_revision)" >> "$GITHUB_STEP_SUMMARY"
+          upstream_repository=none
+          upstream_sha=none
+          if [[ "$GITHUB_EVENT_NAME" == repository_dispatch ]]; then
+            case "$UPSTREAM_REPOSITORY" in
+              bringbacktomotoru/tools|bringbacktomotoru/offline|bringbacktomotoru/server) ;;
+              *) echo "::error::Unapproved upstream repository."; exit 1 ;;
+            esac
+            if [[ ! "$UPSTREAM_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+              echo "::error::upstream-changed requires a 40-character hexadecimal sha."; exit 1
+            fi
+            upstream_repository=$UPSTREAM_REPOSITORY
+            upstream_sha=${UPSTREAM_SHA,,}
+            echo "Upstream dispatch: \`$upstream_repository@$upstream_sha\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "upstream_repository=$upstream_repository" >> "$GITHUB_OUTPUT"
+          echo "upstream_sha=$upstream_sha" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v5
         with:
@@ -87,6 +126,10 @@ jobs:
           fi
 
           mkdir -p dist/release dist/test
+          printf 'tools=%s\noffline=%s\nupstream_event_repository=%s\nupstream_event_sha=%s\n' \
+            '${{ steps.tools.outputs.revision }}' '${{ steps.tools.outputs.offline_revision }}' \
+            '${{ steps.tools.outputs.upstream_repository }}' '${{ steps.tools.outputs.upstream_sha }}' \
+            | tee dist/release/source-revisions.txt > dist/test/source-revisions.txt
           tomotoru-build --mode original -o dist/release/tomotoru-v1.0.4-original.apk
           tomotoru-build --mode offline "${signing_args[@]}" -o dist/release/tomotoru-offline.apk
           if [[ -n "$ONLINE_SERVER_URL" ]]; then
@@ -113,7 +156,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: offline-test
-          path: dist/test/tomotoru-offline-test.apk
+          path: |
+            dist/test/tomotoru-offline-test.apk
+            dist/test/source-revisions.txt
           if-no-files-found: error
           retention-days: 30
 
@@ -121,7 +166,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: online-test
-          path: dist/test/tomotoru-online-test.apk
+          path: |
+            dist/test/tomotoru-online-test.apk
+            dist/test/source-revisions.txt
           if-no-files-found: error
           retention-days: 30
 
@@ -148,6 +195,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TOOLS_REVISION: ${{ needs.build.outputs.tools_revision }}
+          OFFLINE_REVISION: ${{ needs.build.outputs.offline_revision }}
+          UPSTREAM_REPOSITORY: ${{ needs.build.outputs.upstream_repository }}
+          UPSTREAM_SHA: ${{ needs.build.outputs.upstream_sha }}
         run: |
           (cd dist/release && sha256sum --check SHA256SUMS.txt)
           notes="$RUNNER_TEMP/release-notes.md"
@@ -164,7 +214,12 @@ jobs:
           git for-each-ref --format='%(contents)' "$GITHUB_REF" >> "$notes"
           printf '\nBuild tools: [`%s`](https://github.com/bringbacktomotoru/tools/commit/%s).\n' \
             "$TOOLS_REVISION" "$TOOLS_REVISION" >> "$notes"
+          printf 'Offline server: [`%s`](https://github.com/bringbacktomotoru/offline/commit/%s).\n' \
+            "$OFFLINE_REVISION" "$OFFLINE_REVISION" >> "$notes"
+          if [[ "$UPSTREAM_REPOSITORY" != none ]]; then
+            printf 'Triggered by upstream event: `%s@%s`.\n' "$UPSTREAM_REPOSITORY" "$UPSTREAM_SHA" >> "$notes"
+          fi
           gh release create "$GITHUB_REF_NAME" \
-            dist/release/*.apk dist/release/SHA256SUMS.txt \
+            dist/release/*.apk dist/release/SHA256SUMS.txt dist/release/source-revisions.txt \
             --title "Tomotoru Game Client $GITHUB_REF_NAME" \
             --verify-tag --notes-file "$notes"
