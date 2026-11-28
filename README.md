@@ -27,11 +27,12 @@ The archived releases preserve every asset and checksum manifest from the origin
 
 ## Build and publish
 
-The [Build Android APKs workflow](https://github.com/bringbacktomotoru/builds/actions/workflows/build.yml) uses a full commit SHA of [Tomotoru Tools](https://github.com/bringbacktomotoru/tools), which pins the embedded offline server as a Git submodule. To update the toolchain, change the `ref` in `.github/workflows/build.yml` and verify the build in a pull request.
+The [Build Android APKs workflow](https://github.com/bringbacktomotoru/builds/actions/workflows/build.yml) checks out the current `main` of [Tomotoru Tools](https://github.com/bringbacktomotoru/tools) and resolves the embedded [offline server](https://github.com/bringbacktomotoru/offline) to its current `main` as well. Both compiled revisions are captured together in each run summary and in `source-revisions.txt` on release candidates, test artifacts, and releases. All APK variants are built in one job from this single source snapshot. The optional upstream event repository and commit are recorded separately as trigger metadata, not as compiled sources.
 
 - **Check a change:** Push to `main` or open a pull request to exercise all five build modes. These runs use a temporary signing key and `https://example.com` for the online release variant.
+- **Build after upstream changes:** Dispatch `upstream-changed` from `tools`, `offline`, or `server` to this repository with `client_payload.repo` set to the full repository name and `client_payload.sha` to the triggering 40-character commit SHA. The workflow accepts only `bringbacktomotoru/tools`, `bringbacktomotoru/offline`, or `bringbacktomotoru/server`, records the validated event metadata separately, and rebuilds against current tools/offline `main`. The online server is not checked out or compiled by this workflow.
 - **Build without publishing:** Run the workflow from the **Actions** tab or use `gh workflow run build.yml --ref main`. The `release-apks` artifact contains the APKs and checksum manifest; the debug APKs are separately available as `offline-test` and `online-test`. An optional `online_url` dispatch input overrides the repository setting.
-- **Publish a release:** Push a new annotated `v*` tag from a tested build commit. The workflow adds APK selection notes, includes the tag annotation, and records the tools commit. Tagged releases require the repository's `ONLINE_SERVER_URL` secret for the maintained service. The archived `v0.0.1` and `v0.3.0` tags are excluded from the release trigger.
+- **Publish a release:** Push a new annotated `v*` tag from a tested build commit. The workflow adds APK selection notes, includes the tag annotation, and records the tools and offline commits. Tagged releases require the repository's `ONLINE_SERVER_URL` secret for the maintained service. The archived `v0.0.1` and `v0.3.0` tags are excluded from the release trigger and remain preserved with their original APKs and checksum manifests.
 
 For example, to publish a new version from the current commit:
 
@@ -54,7 +55,7 @@ Configure these in **bringbacktomotoru/builds → Settings → Secrets and varia
 
 ### Rebuild a version locally
 
-Open `.github/workflows/build.yml` at the desired `builds` tag and set `TOOLS_REVISION` to the tools checkout's `ref`. Use Python 3.12, OpenJDK 17, and the Android packages listed in the workflow. The [tools README](https://github.com/bringbacktomotoru/tools#readme) explains the build commands, keystore options, and local requirements.
+For an exact historical rebuild, use the revisions recorded in the release's `source-revisions.txt` (the original releases remain archived with their APKs and checksum manifests). For a new build, the workflow intentionally follows upstream `main` rather than pinning a tools commit. Use Python 3.12, OpenJDK 17, and the Android packages listed in the workflow. The [tools README](https://github.com/bringbacktomotoru/tools#readme) explains the build commands, keystore options, and local requirements.
 
 ```sh
 git clone --recurse-submodules https://github.com/bringbacktomotoru/tools.git
