@@ -20,6 +20,7 @@ The project is setting up a consistent signing key for future revival releases. 
 
 ## Release archive
 
+- See the [changelog](CHANGELOG.md) for archived release contents and the [release guide](RELEASING.md) for how new releases are built and published.
 - [v0.0.1](https://github.com/bringbacktomotoru/builds/releases/tag/v0.0.1) contains the [pinned base APK](https://github.com/bringbacktomotoru/builds/releases/download/v0.0.1/tomotoru-v1.0.4-original.apk) and binary asset archive. The base APK SHA-256 is `e457b42783e245677cdf775fa161a5a54aefaaf788d1c73dcd67470f67fa831b`.
 - [v0.3.0](https://github.com/bringbacktomotoru/builds/releases/tag/v0.3.0) contains the original and both patched APKs.
 
