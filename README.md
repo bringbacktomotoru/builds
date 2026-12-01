@@ -14,7 +14,7 @@ For a self-hosted [Tomoserver](https://github.com/bringbacktomotoru/server), use
 
 Android may show a notice when you install an APK from outside Google Play or when an app was made for an older version of Android. That notice alone doesn't mean the app contains malware. If Google Play Protect explicitly says the app is harmful, don't install it.
 
-Use the project's official release downloads and compare your APK's SHA-256 with `SHA256SUMS.txt` from the same release. To verify an entire release, put all its assets in one directory and run `sha256sum --check SHA256SUMS.txt` there. See [Installing APKs](https://github.com/bringbacktomotoru/game/wiki/Installing-APKs) for verification steps and signing details.
+Use the project's official release downloads and compare your APK's SHA-256 with `SHA256SUMS.txt` from the same release. To verify an entire release, put all its assets in one directory and run `sha256sum --check SHA256SUMS.txt` there. See [Android installation warnings](#android-installation-warnings) for verification steps and signing details.
 
 The project is setting up a consistent signing key for future revival releases. Older APKs may have a different signing certificate, which can prevent an in-place update. Uninstalling removes local data, including offline saves.
 
