@@ -1,6 +1,6 @@
 # Tomotoru Android Builds
 
-Download the Android APKs from [Releases](https://github.com/bringbacktomotoru/builds/releases). The [v0.3.0 release](https://github.com/bringbacktomotoru/builds/releases/tag/v0.3.0) contains both revival editions. This repository hosts the build workflows and release archive for the [Tomotoru preservation project](https://github.com/bringbacktomotoru).
+Download the Android APKs from [Releases](https://github.com/bringbacktomotoru/builds/releases). The [latest release](https://github.com/bringbacktomotoru/builds/releases/latest) contains both revival editions. This repository hosts the build workflows and release archive for the [Tomotoru preservation project](https://github.com/bringbacktomotoru).
 
 | APK | Purpose |
 | --- | --- |
@@ -14,7 +14,7 @@ For a self-hosted [Tomoserver](https://github.com/bringbacktomotoru/server), use
 
 Android may show a notice when you install an APK from outside Google Play or when an app was made for an older version of Android. That notice alone doesn't mean the app contains malware. If Google Play Protect explicitly says the app is harmful, don't install it.
 
-Use the project's official release downloads and compare your APK's SHA-256 with `SHA256SUMS.txt` from the same release. To verify an entire release, put all its assets in one directory and run `sha256sum --check SHA256SUMS.txt` there. See [Android installation warnings](#android-installation-warnings) for verification steps and signing details.
+Use the project's official release downloads and compare your APK's SHA-256 with `SHA256SUMS.txt` from the same release. To verify an entire release, put all its assets in one directory and run `sha256sum --check SHA256SUMS.txt` there.
 
 The project is setting up a consistent signing key for future revival releases. Older APKs may have a different signing certificate, which can prevent an in-place update. Uninstalling removes local data, including offline saves.
 

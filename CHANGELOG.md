@@ -7,8 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.4.0] - 2026-12-03
+
 ### Added
 
+- Curated Sanrio character icons, diary/slot portraits, room icons, gacha banners, menu/title icons, and furniture category icons injected into `5-0109.sxr` and registered in `main.sxr/pkg.json`.
+- Smart runtime fallbacks in `130.sk`, `158.sk`, `270.sk`, and `SK3DObject.sk` routing missing 3D props, character rigs, 2D icons, BGMs, and voices to context-appropriate bundled/curated assets.
+- 1-to-1 gameplay parity between the embedded offline server and online server across costume level-ups, Aurora/Happiness gacha draws, furniture production/taps, mail reward claiming, shop purchases, 9-character takeover codes, all 14 panel missions, room unlocking/buying/selling, slots, items, rentals, costume requests, motion rewards, and IAP flows.
 - Added automated Android APK builds, test artifacts, and tagged GitHub release publishing.
 - Documented APK editions, installation warnings, signing considerations, and build requirements.
 
@@ -18,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed `SHOP_BUY` and furniture reward `target_id` using room UID instead of 0-based room index.
 - Validate upstream dispatch repository and commit metadata before rebuilding.
 - Require the official online server endpoint when publishing a tagged release.
 
@@ -39,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Documented SHA-256 verification and warnings for installing APKs outside Google Play.
 
-[Unreleased]: https://github.com/bringbacktomotoru/builds/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/bringbacktomotoru/builds/compare/v0.4.0...HEAD
+[v0.4.0]: https://github.com/bringbacktomotoru/builds/releases/tag/v0.4.0
 [v0.3.0]: https://github.com/bringbacktomotoru/builds/releases/tag/v0.3.0
 [v0.0.1]: https://github.com/bringbacktomotoru/builds/releases/tag/v0.0.1
