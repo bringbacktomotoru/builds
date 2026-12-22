@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.5.0] - 2026-12-22
+
+### Added
+
+- 3D character body/hand meshes, alternate costumes, and textures across 11 Sanrio characters (with v3 rigging fixes for head crown closure, joint blending, and sitting pose deformation) injected into `5-0109.sxr` (344 total curated assets).
+- 25 custom 3D furniture models and matching furniture icons.
+- Panel Mission images (`100`–`102`) and regenerated UI art sources/assets.
+- Blender asset converter (`tools/assets/blender_convert.py`) for OBJ/GLB round-trips, plus companion texture pack updates in [`bringbacktomotoru/textures`](https://github.com/bringbacktomotoru/textures/commit/27e195e).
+- Optional Android HTTPS relay (`--android-https-relay` / `OnlineRelay.java`) and screenshot helper support.
+- `PAT_COSTUME` state machine with cooldown, power/mood/health progression, and matching regression tests on both embedded offline and online servers.
+
+### Fixed
+
+- Clamped minimum furniture raytest hitbox size in `262.sk` and guarded missing furniture bone/parts lookups across room/furniture scripts.
+- Aligned D1 CAS handling, IAP receipt array parsing, and gameplay parity between `offline` and `server`.
+- Updated `tomoserver.pages.dev` live deployment and package manifest (`pkg.json`) to match the v0.5.0 SXR bundles.
+
 ## [v0.4.0] - 2026-12-03
 
 ### Added
@@ -45,7 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Documented SHA-256 verification and warnings for installing APKs outside Google Play.
 
-[Unreleased]: https://github.com/bringbacktomotoru/builds/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/bringbacktomotoru/builds/compare/v0.5.0...HEAD
+[v0.5.0]: https://github.com/bringbacktomotoru/builds/releases/tag/v0.5.0
 [v0.4.0]: https://github.com/bringbacktomotoru/builds/releases/tag/v0.4.0
 [v0.3.0]: https://github.com/bringbacktomotoru/builds/releases/tag/v0.3.0
 [v0.0.1]: https://github.com/bringbacktomotoru/builds/releases/tag/v0.0.1
