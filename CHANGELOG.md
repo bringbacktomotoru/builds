@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v0.5.2] - 2026-12-22
+
+### Changed
+
+- Pointed the official online APK at the new `tomoserver.clysnelzum.workers.dev` server endpoint.
+
 ## [v0.5.1] - 2026-12-22
 
 ### Fixed
@@ -71,7 +77,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Documented SHA-256 verification and warnings for installing APKs outside Google Play.
 
-[Unreleased]: https://github.com/bringbacktomotoru/builds/compare/v0.5.1...HEAD
+[Unreleased]: https://github.com/bringbacktomotoru/builds/compare/v0.5.2...HEAD
+[v0.5.2]: https://github.com/bringbacktomotoru/builds/releases/tag/v0.5.2
 [v0.5.1]: https://github.com/bringbacktomotoru/builds/releases/tag/v0.5.1
 [v0.5.0]: https://github.com/bringbacktomotoru/builds/releases/tag/v0.5.0
 [v0.4.0]: https://github.com/bringbacktomotoru/builds/releases/tag/v0.4.0
